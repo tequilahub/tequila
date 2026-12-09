@@ -718,7 +718,7 @@ class QCircuit:
 
         return QCircuit(gates=new_gates)
 
-    def save(self, filename):
+    def save(self, filename: str):
         """
         Save the circuit in a binary file with dill (pickle can not store the lambdas inside Objective parameters).
         Load with QCircuit.load. Only load files you trust, loading can execute code.
@@ -734,7 +734,7 @@ class QCircuit:
             dill.dump(self, f)
 
     @classmethod
-    def load(cls, filename):
+    def load(cls, filename: str):
         """
         Load a circuit saved with QCircuit.save
 
@@ -754,6 +754,7 @@ class QCircuit:
         if not isinstance(circuit, cls):
             raise TequilaException("{} does not contain a {}".format(filename, cls.__name__))
         return circuit
+
     def as_subcircuit_gate(self) -> QCircuit:
         return QCircuit.wrap_gate(SubcircuitGate(self))
 
