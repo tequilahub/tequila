@@ -8,3 +8,19 @@ def compile_circuit(U, *args, **kwargs):
     # see CircuitCompiler documentation
     c = CircuitCompiler.standard_gate_set(*args, **kwargs)
     return c(U)
+
+
+def load_circuit(filename: str) -> QCircuit:
+    """
+    Load a circuit saved with QCircuit.save
+
+    Parameters
+    ----------
+    filename:
+        the binary file
+
+    Returns
+    -------
+    QCircuit
+    """
+    return QCircuit.load(filename=filename)

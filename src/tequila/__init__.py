@@ -1,5 +1,5 @@
 from tequila.utils import BitString, BitNumbering, BitStringLSB, initialize_bitstring, TequilaException, TequilaWarning
-from tequila.circuit import gates, QCircuit, NoiseModel, compile_circuit, CircuitCompiler
+from tequila.circuit import gates, QCircuit, NoiseModel, compile_circuit, CircuitCompiler, load_circuit
 from tequila.hamiltonian import paulis, QubitHamiltonian, PauliString
 from tequila.objective import (
     Objective,
