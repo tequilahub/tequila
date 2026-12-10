@@ -565,13 +565,19 @@ def test_random_braket_all_backends(backend, seed):
 
 
 @pytest.mark.parametrize("operator", [None, tq.paulis.Z(0)])
-def test_braket_phase_gate(operator):
+@pytest.mark.parametrize(
+    "gate",
+    [lambda x: tq.gates.Phase(target=0, angle=x), lambda x: tq.gates.GlobalPhase(angle=x)],
+    ids=["Phase", "GlobalPhase"],
+)
+def test_braket_phase_gate(operator, gate):
     """
-    Function that tests that a BraKet keeps the phase a Phase gate puts on |1>.
+    Function that tests that a BraKet keeps the phase a Phase or GlobalPhase gate puts on |1>.
 
     The phase cancels in an expectation value but not between two circuits:
-    <1|Phase(x)|1> = e^{ix}, and <1|Z Phase(x)|1> = -e^{ix}. The wavefunction is right,
-    the BraKet gave e^{ix/2}, as if Phase were turned into Rz.
+    <1|Phase(x)|1> = e^{ix}, and <1|Z Phase(x)|1> = -e^{ix}, the same for GlobalPhase(x).
+    The wavefunction is right, the BraKet gave e^{ix/2} for Phase, as if it were turned into
+    Rz, and 1 for GlobalPhase.
 
     Returns
     -------
@@ -579,7 +585,7 @@ def test_braket_phase_gate(operator):
 
     """
     x = 0.7
-    ket = tq.gates.X(0) + tq.gates.Phase(target=0, angle=x)
+    ket = tq.gates.X(0) + gate(x)
     expected = np.exp(1j * x) * (1 if operator is None else -1)
 
     value = complex(tq.simulate(tq.BraKet(ket=ket, bra=tq.gates.X(0), operator=operator)))
