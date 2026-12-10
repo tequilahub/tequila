@@ -463,8 +463,14 @@ def simulate(
         specify the backend or give None for automatic assignment
     noise: NoiseModel, optional:
         specify a noise model to apply to simulation/sampling
+        with backend="qiskit" also a qiskit device object (its noise model, on the Aer simulator)
+        or "device" (the noise of the given device)
     device:
         a device upon which (or in emulation of which) to sample
+        needs backend and samples, e.g.
+        backend="qiskit": an Aer simulator name ("aer_simulator"), a fake IBM device by name ("fake_manila")
+        or object (FakeManilaV2(), needs qiskit-ibm-runtime);
+        backend="cirq": "Sycamore" or "Sycamore23" (needs cirq-google)
     initial_state: int or QubitWaveFunction:
         the initial state of the circuit
     *args :

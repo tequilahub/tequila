@@ -28,6 +28,12 @@ try:
 except Exception:
     HAS_IBMQ = False
 
+HAS_FAKE_DEVICES = True  # fake IBM devices emulate real hardware locally, no account needed
+try:
+    from qiskit_ibm_runtime.fake_provider import FakeProviderForBackendV2
+except Exception:
+    HAS_FAKE_DEVICES = False
+
 
 def get_bit_flip(p):
     """
@@ -237,6 +243,7 @@ class BackendCircuitQiskit(BackendCircuit):
 
         self.classical_map = self.make_classical_map(qubit_map=self.qubit_map)
 
+        self.noise_from_device = False
         if noise is not None:
             self.noise_lookup = {
                 "phase damp": qiskitnoise.phase_damping_error,
@@ -247,13 +254,21 @@ class BackendCircuitQiskit(BackendCircuit):
                 "depolarizing": qiskitnoise.depolarizing_error,
             }
 
-            if isinstance(noise, str):  # string noise means "use the same noise as the device I tell you to get."
+            if isinstance(noise, str) and noise == "device":  # the device simulates its own noise
+                if self.device is None:
+                    raise TequilaException('noise="device" requires a device')
+                self.noise_model = None
+            elif isinstance(noise, str):  # string noise means "use the same noise as the device I tell you to get."
+                # TODO: not working, NoiseModel.from_backend needs the device object (pass noise=device instead)
                 try:
                     self.check_device(noise)
                     self.noise_model = qiskitnoise.NoiseModel.from_backend(noise)
                 except TequilaQiskitException:
                     raise TequilaException(f"noise init from string requires that noise names a device. Got {noise}")
 
+            elif isinstance(noise, qiskit.providers.Backend):  # the noise model of this device
+                self.noise_model = qiskitnoise.NoiseModel.from_backend(noise)
+                self.noise_from_device = True
             else:
                 self.noise_model = self.noise_model_converter(noise)
 
@@ -453,8 +468,12 @@ class BackendCircuitQiskit(BackendCircuit):
             if self.noise_model is not None:
                 qiskit_backend.set_options(noise_model=self.noise_model)  # fits better with our methodology.
                 use_basis = full_basis
-            else:
+                if self.noise_from_device:  # the device's noise model is defined on the device's gates
+                    use_basis = self.noise_model.basis_gates
+            elif hasattr(qiskit_backend, "configuration"):
                 use_basis = qiskit_backend.configuration().basis_gates
+            else:  # BackendV2 devices (fake, generic): transpile to the device's own gates
+                use_basis = None
             circuit = circuit.assign_parameters(self.resolver)  # this is necessary -- see qiskit-aer issue 1346
             circuit = self.add_state_init(circuit, initial_state)
             circuit = qiskit.transpile(
@@ -719,6 +738,14 @@ class BackendCircuitQiskit(BackendCircuit):
             if device.lower() in qiskit_device_dict().keys():
                 return
             else:
+                # fake devices of qiskit-ibm-runtime by name, e.g. "fake_manila": local, no account needed
+                if HAS_FAKE_DEVICES:
+                    try:
+                        FakeProviderForBackendV2().backend(device.lower())
+                        return
+                    except Exception:
+                        pass
+                # TODO: not working since qiskit 1.0 removed qiskit.IBMQ (pass real IBM devices as backend objects)
                 if qiskit.IBMQ.active_account() is None:
                     qiskit.IBMQ.load_account()
                 qiskit_provider = qiskit.IBMQ.providers()[-1]
@@ -761,6 +788,13 @@ class BackendCircuitQiskit(BackendCircuit):
             if device.lower() in check.keys():
                 return check[device.lower()]
             else:
+                # fake devices of qiskit-ibm-runtime by name, e.g. "fake_manila": local, no account needed
+                if HAS_FAKE_DEVICES:
+                    try:
+                        return FakeProviderForBackendV2().backend(device.lower())
+                    except Exception:
+                        pass
+                # TODO: not working since qiskit 1.0 removed qiskit.IBMQ (pass real IBM devices as backend objects)
                 if qiskit.IBMQ.active_account() is None:
                     qiskit.IBMQ.load_account()
                 qiskit_provider = qiskit.IBMQ.providers()[-1]

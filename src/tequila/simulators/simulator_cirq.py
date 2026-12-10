@@ -452,7 +452,9 @@ class BackendCircuitCirq(BackendCircuit):
             the device on which to execute cirq circuits.
         """
         if isinstance(device, str):
-            return getattr(cirq_google, device)
+            # check_device accepts any case, e.g. "sycamore"
+            names = {"sycamore": "Sycamore", "sycamore23": "Sycamore23"}
+            return getattr(cirq_google, names.get(device.lower(), device))
         else:
             if device is None:
                 return device

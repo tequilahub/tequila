@@ -46,9 +46,57 @@ def test_cirq_google_devices():
     U += tq.gates.Givens(
         0, 1, angle=numpy.pi / 4
     )  # Givens rotation with angle = pi/4 gives 1/sqrt(2)|01> - 1/sqrt(2)|10> (up to a phase factor).
-    wfn = tq.simulate(U, device="Sycamore", backend="cirq")
     wfn_comp = tq.QubitWaveFunction.from_array([0, -1 / numpy.sqrt(2), 1 / numpy.sqrt(2), 0])
-    assert numpy.isclose(numpy.abs(wfn.inner(wfn_comp)) ** 2, 1)
+    for device in ["Sycamore", "sycamore", "Sycamore23"]:
+        wfn = tq.simulate(U, device=device, backend="cirq")
+        assert numpy.isclose(numpy.abs(wfn.inner(wfn_comp)) ** 2, 1)
+
+
+HAS_QISKIT_NOISE = "qiskit" in tequila.simulators.simulator_api.INSTALLED_NOISE_SAMPLERS
+
+
+@pytest.mark.skipif(condition=not HAS_QISKIT_NOISE, reason="qiskit_aer not installed")
+@pytest.mark.parametrize("noise_info", [False, True])
+def test_qiskit_backendv2_devices(noise_info):
+    # BackendV2 devices (fake, generic) have no configuration(), sampling used to fail on it
+    from qiskit.providers.fake_provider import GenericBackendV2
+
+    device = GenericBackendV2(num_qubits=2, seed=1, noise_info=noise_info)
+    U = tq.gates.X(target=0) + tq.gates.X(target=1)
+    counts = tq.simulate(U, samples=1000, device=device, backend="qiskit")
+    p11 = abs(counts.to_array()[3]) / 1000  # |11>, the same in either bit order
+    assert p11 == 1 if not noise_info else p11 > 0.8
+
+
+HAS_IBM_RUNTIME = importlib.util.find_spec("qiskit_ibm_runtime")
+
+
+@pytest.mark.skipif(condition=not (HAS_QISKIT_NOISE and HAS_IBM_RUNTIME), reason="qiskit_ibm_runtime not installed")
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"device": "FakeManilaV2"},  # a device object, built in the test
+        {"device": "fake_manila"},  # a device name
+        {"device": "fake_brisbane"},
+        {"noise": "FakeManilaV2"},  # the noise model of a device, on the Aer simulator
+        {"noise": "device", "device": "fake_manila"},  # the device with its own noise
+    ],
+)
+def test_qiskit_fake_devices(kwargs):
+    # fake IBM devices emulate real hardware locally, no account needed
+    from qiskit_ibm_runtime import fake_provider
+
+    kwargs = {k: getattr(fake_provider, v)() if v.startswith("Fake") else v for k, v in kwargs.items()}
+    U = tq.gates.X(target=0) + tq.gates.X(target=1)
+    counts = tq.simulate(U, samples=1000, backend="qiskit", **kwargs)
+    p11 = abs(counts.to_array()[3]) / 1000
+    assert 0.8 < p11 < 1  # the device noise flips some bits
+
+
+@pytest.mark.skipif(condition=not HAS_QISKIT_NOISE, reason="qiskit_aer not installed")
+def test_qiskit_device_noise_needs_device():
+    with pytest.raises(tq.TequilaException):
+        tq.simulate(tq.gates.X(target=0), samples=10, backend="qiskit", noise="device")
 
 
 def teardown_function(function):
