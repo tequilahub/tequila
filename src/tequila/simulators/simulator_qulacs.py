@@ -626,6 +626,12 @@ class BackendBraKetQulacs(BackendBraKet):
             if added_any:
                 self._qulacs_observable = obs
 
+    def _relative_phase(self, variables) -> complex:
+        """Global phases do not reach the qulacs states, but they do not cancel between a bra and a different ket."""
+        return numpy.exp(
+            1j * (self.U_ket.evaluate_global_phase(variables) - self.U_bra.evaluate_global_phase(variables))
+        )
+
     def simulate(self, variables, initial_state=0, *args, **kwargs) -> complex:
         self.update_variables(variables)
 
@@ -639,7 +645,7 @@ class BackendBraKetQulacs(BackendBraKet):
             state_bra = self.U_bra.initialize_state(self.U_bra.n_qubits, initial_state)
             self.U_bra.circuit.update_quantum_state(state_bra)
 
-            return complex(numpy.vdot(state_bra.get_vector(), state_ket.get_vector()))
+            return complex(numpy.vdot(state_bra.get_vector(), state_ket.get_vector())) * self._relative_phase(variables)
 
         if self._qulacs_observable is None:
             return complex(0.0)
@@ -655,7 +661,9 @@ class BackendBraKetQulacs(BackendBraKet):
         state_bra = self.U_bra.initialize_state(self.U_bra.n_qubits, initial_state)
         self.U_bra.circuit.update_quantum_state(state_bra)
 
-        return complex(self._qulacs_observable.get_transition_amplitude(state_bra, state_ket))
+        return complex(self._qulacs_observable.get_transition_amplitude(state_bra, state_ket)) * self._relative_phase(
+            variables
+        )
 
     def simulate_wfn(
         self, backend_circuit: BackendCircuitQulacs, variables, initial_state: Union[int, QubitWaveFunction] = 0

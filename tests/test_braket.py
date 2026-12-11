@@ -586,6 +586,11 @@ def test_braket_phase_gate(operator, gate):
     """
     x = 0.7
     ket = tq.gates.X(0) + gate(x)
+    # the same with the angle as a variable, and the phase on the wavefunction itself
+    ket_var = tq.gates.X(0) + gate("x")
+    value_var = complex(tq.simulate(tq.BraKet(ket=ket_var, bra=tq.gates.X(0), operator=operator), variables={"x": x}))
+    assert np.isclose(value_var, np.exp(1j * x) * (1 if operator is None else -1), atol=1.0e-4)
+    assert np.isclose(tq.simulate(ket_var, variables={"x": x})[1], np.exp(1j * x), atol=1.0e-4)
     expected = np.exp(1j * x) * (1 if operator is None else -1)
 
     value = complex(tq.simulate(tq.BraKet(ket=ket, bra=tq.gates.X(0), operator=operator)))
