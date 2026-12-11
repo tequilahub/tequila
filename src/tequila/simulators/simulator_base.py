@@ -434,9 +434,8 @@ class BackendCircuit:
         result = self.do_simulate(variables=variables, initial_state=mapped_initial_state, *args, **kwargs)
 
         # Multiply the state by its global phase (consisting of the sum of the arguments of all global phases)
-        # Does currently not support variable parameters
-        if isinstance(self.global_phase, float):
-            result *= np.exp(1j * self.global_phase)
+        phase = self.global_phase(variables) if callable(self.global_phase) else self.global_phase
+        result *= np.exp(1j * np.real(phase))
 
         if keymap_required:
             result = QubitWaveFunction.from_wavefunction(
