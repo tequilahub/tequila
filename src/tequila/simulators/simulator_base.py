@@ -374,12 +374,6 @@ class BackendCircuit:
     def initialize_circuit(self, *args, **kwargs):
         raise TequilaException("Backend Handler needs to be overwritten for supported simulators")
 
-    def evaluate_global_phase(self, variables) -> float:
-        """The global phase of the circuit: the sum of the angles of its global phase gates, e.g. from compiled Phase gates."""
-        if callable(self.global_phase):  # the angles depend on variables
-            return float(np.real(self.global_phase(variables)))
-        return self.global_phase
-
     def update_variables(self, variables):
         """
         This is the default, which just translates the circuit again.
@@ -440,7 +434,8 @@ class BackendCircuit:
         result = self.do_simulate(variables=variables, initial_state=mapped_initial_state, *args, **kwargs)
 
         # Multiply the state by its global phase (consisting of the sum of the arguments of all global phases)
-        result *= np.exp(1j * self.evaluate_global_phase(variables))
+        phase = self.global_phase(variables) if callable(self.global_phase) else self.global_phase
+        result *= np.exp(1j * np.real(phase))
 
         if keymap_required:
             result = QubitWaveFunction.from_wavefunction(
