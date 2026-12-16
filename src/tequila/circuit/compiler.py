@@ -338,11 +338,7 @@ class CircuitCompiler:
             if isinstance(gate, SubcircuitGate):
                 if id(gate.base_circuit) not in compiled_subcircuits:
                     compiled_subcircuits[id(gate.base_circuit)] = self.compile_circuit(gate.base_circuit)
-                cg = compiled_subcircuits[id(gate.base_circuit)]
-                if gate.inverted:
-                    cg = cg.dagger()
-                if gate.qubit_map is not None:
-                    cg = cg.map_qubits(gate.qubit_map)
+                cg = gate.circuit_from(compiled_subcircuits[id(gate.base_circuit)])
                 compiled_gates.append((idx, cg))
                 continue
 
