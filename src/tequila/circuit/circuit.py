@@ -679,7 +679,7 @@ class QCircuit:
                         f"e.g. because the same circuit was appended twice."
                     )
             else:
-                control_lst, not_control = list(control), list()
+                control_lst, not_control = list(control), list(gate.qubits)
 
             # Raise TequilaWarning if target and control are the same qubit
             if any(qubit in control for qubit in not_control):
