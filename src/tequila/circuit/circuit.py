@@ -1077,16 +1077,16 @@ class SubcircuitGate(QGateImpl):
     def __init__(self, circuit: QCircuit, inverted=False, target=None, control=[]):
         if target is None:
             target = tuple(range(circuit.n_qubits))
+        else:
+            if len(target) != circuit.n_qubits:
+                raise ValueError("Number of targets does not match number of qubits in base_circuit")
         super().__init__(name="CachedSubcircuit", target=target, control=control)
         self.base_circuit = circuit
         self.inverted = inverted
 
     @property
     def circuit(self) -> QCircuit:
-        return self.circuit_from(self.base_circuit)
-
-    def circuit_from(self, base_circuit: QCircuit) -> QCircuit:
-        circuit = base_circuit.map_qubits(dict(enumerate(self.target)))
+        circuit = self.base_circuit.map_qubits(dict(enumerate(self.target)))
         if self.inverted:
             circuit = circuit.dagger()
         if len(self.control) > 0:
