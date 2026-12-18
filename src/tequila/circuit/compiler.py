@@ -341,7 +341,7 @@ class CircuitCompiler:
                     base_circuit = gate.base_circuit
                     if len(gate.control) > 0:
                         base_circuit = base_circuit.add_controls(control)
-                    compiled_subcircuit = self.compile_circuit(base_circuit)
+                    compiled_subcircuit = self.compile_circuit(base_circuit, variables, *args, **kwargs)
                     if "flatten_subcircuits" in kwargs and not kwargs["flatten_subcircuits"]:
                         compiled_subcircuit = compiled_subcircuit.as_subcircuit_gate()
                     compiled_subcircuits[(id(gate.base_circuit), len(gate.control))] = compiled_subcircuit

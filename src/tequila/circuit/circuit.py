@@ -1084,6 +1084,15 @@ class SubcircuitGate(QGateImpl):
         self.base_circuit = circuit
         self.inverted = inverted
 
+    def copy(self):
+        return SubcircuitGate(self.base_circuit, self.inverted, copy.deepcopy(self.target), copy.deepcopy(self.control))
+
+    def __copy__(self):
+        return self.copy()
+
+    def __deepcopy__(self, memo):
+        return self.copy()
+
     @property
     def circuit(self) -> QCircuit:
         circuit = self.base_circuit.map_qubits(dict(enumerate(self.target)))
