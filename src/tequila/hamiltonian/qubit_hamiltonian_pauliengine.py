@@ -6,12 +6,12 @@ import numpy as np
 import pauliengine
 
 
-from pauliengine.qubit_hamiltonian import (
+from pauliengine.pauli_string_sum import (
     Expression,
     PauliStringComplex,
     PauliStringSymbolic,
-    QubitHamiltonianComplex,
-    QubitHamiltonianSymbolic,
+    PauliStringSumComplex as QubitHamiltonianComplex,
+    PauliStringSumSymbolic as QubitHamiltonianSymbolic,
     _complex_coeff_to_expression,
 )
 

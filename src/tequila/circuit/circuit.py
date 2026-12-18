@@ -1074,29 +1074,33 @@ class SubcircuitGate(QGateImpl):
     example, this is useful when building QSVT circuits.
     """
 
-    def __init__(self, circuit: QCircuit, qubit_map: dict | None = None, inverted=False):
-        super().__init__(name="CachedSubcircuit", target=tuple(range(circuit.n_qubits)))
+    def __init__(self, circuit: QCircuit, inverted=False, target=None, control=[]):
+        if target is None:
+            target = tuple(range(circuit.n_qubits))
+        else:
+            if len(target) != circuit.n_qubits:
+                raise ValueError("Number of targets does not match number of qubits in base_circuit")
+        super().__init__(name="CachedSubcircuit", target=target, control=control)
         self.base_circuit = circuit
-        self.qubit_map = qubit_map
         self.inverted = inverted
+
+    def copy(self):
+        return SubcircuitGate(self.base_circuit, self.inverted, copy.deepcopy(self.target), copy.deepcopy(self.control))
+
+    def __copy__(self):
+        return self.copy()
+
+    def __deepcopy__(self, memo):
+        return self.copy()
 
     @property
     def circuit(self) -> QCircuit:
-        circuit = self.base_circuit
+        circuit = self.base_circuit.map_qubits(dict(enumerate(self.target)))
         if self.inverted:
             circuit = circuit.dagger()
-        if self.qubit_map is not None:
-            circuit = circuit.map_qubits(self.qubit_map)
+        if len(self.control) > 0:
+            circuit.add_controls(self.control, inpl=True)
         return circuit
 
-    def map_qubits(self, qubit_map: dict):
-        if self.qubit_map is None:
-            return SubcircuitGate(self.base_circuit, qubit_map, self.inverted)
-
-        new_map = {}
-        for i in self.qubit_map.keys():
-            new_map[i] = qubit_map[self.qubit_map[i]]
-        return SubcircuitGate(self.base_circuit, new_map, self.inverted)
-
     def dagger(self):
-        return SubcircuitGate(self.base_circuit, self.qubit_map, not self.inverted)
+        return SubcircuitGate(self.base_circuit, not self.inverted, self.target, self.control)

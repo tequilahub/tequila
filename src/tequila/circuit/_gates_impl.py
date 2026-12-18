@@ -163,8 +163,6 @@ class QGateImpl:
         if hasattr(self, "generators"):
             mapped.generators = [i.map_qubits(qubit_map=qubit_map) for i in self.generators]
         mapped.finalize()
-        if hasattr(self, "generator"):
-            mapped.generator = self.generator.map_qubits(qubit_map=qubit_map)
         return mapped
 
 

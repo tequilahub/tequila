@@ -5,6 +5,8 @@ import pytest
 import random
 import sympy
 from tequila import assign_variable, paulis, TequilaWarning
+from tequila.circuit.circuit import SubcircuitGate
+from tequila.circuit.compiler import CircuitCompiler
 from tequila.circuit._gates_impl import RotationGateImpl
 from tequila.circuit.gates import (
     CNOT,
@@ -471,7 +473,24 @@ def test_qasm_export_import_equivalence():
 def test_subcircuit():
     U = (CNOT(control=0, target=1) + Ry(angle=1.23, target=2)).as_subcircuit_gate()
     V = U.map_qubits({0: 1, 1: 0, 2: 2}) + U.dagger() + CNOT(control=1, target=0) + SWAP(0, 1)
-    # U = (QCircuit.wrap_gate(CNOT(control=0, target=1))).as_subcircuit_gate()
-    # V = U.map_qubits({0: 1, 1: 0}) + U.dagger() + CNOT(control=1, target=0) + SWAP(0, 1)
 
-    numpy.testing.assert_allclose(V.to_matrix(), numpy.eye(8))
+    numpy.testing.assert_allclose(V.to_matrix(), numpy.eye(8), atol=1e-13)
+
+    U = (QCircuit.wrap_gate(X(0))).as_subcircuit_gate().add_controls([1])
+    V = U.map_qubits({0: 1, 1: 0}) + U.dagger() + CNOT(control=0, target=1) + SWAP(0, 1)
+
+    numpy.testing.assert_allclose(V.to_matrix(), numpy.eye(4), atol=1e-13)
+
+    U = (CNOT(control=0, target=1) + Ry(angle=1.23, target=2)).as_subcircuit_gate().add_controls([3])
+    V = (
+        U.map_qubits({0: 1, 1: 0, 2: 2, 3: 3})
+        + U.dagger()
+        + CNOT(control=(1, 3), target=0)
+        + SWAP(0, 1).add_controls([3])
+    )
+
+    numpy.testing.assert_allclose(V.to_matrix(), numpy.eye(16), atol=1e-13)
+    assert isinstance(
+        CircuitCompiler.all_flags_true().compile_circuit(V, flatten_subcircuits=False).gates[0],
+        SubcircuitGate,
+    )
