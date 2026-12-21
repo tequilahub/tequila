@@ -370,6 +370,35 @@ def test_braket_analytic_gradient():
     return
 
 
+@pytest.mark.skipif("pyscf" not in tq.quantumchemistry.INSTALLED_QCHEMISTRY_BACKENDS, reason="you don't have pyscf")
+def test_braket_gradient_fermionic_excitation():
+    """
+    Function that tests tq.grad over a transition element whose circuits use the molecule's
+    excitation gates, which are built with assume_real=True, against finite differences.
+
+    Returns
+    -------
+    None.
+
+    """
+    mol = tq.Molecule(geometry="H 0 0 0\nH 0 0 0.75", basis_set="sto-3g", backend="pyscf")
+    hf = tq.gates.X([0, 1])
+    bra = hf + mol.make_excitation_gate(indices=[(0, 2), (1, 3)], angle="a")
+    ket = hf + mol.make_excitation_gate(indices=[(0, 2), (1, 3)], angle="b")
+    objective = tq.braket(ket=ket, bra=bra, operator=mol.make_hamiltonian())
+
+    variables = {"a": 0.3, "b": 1.1}
+    h = 1.0e-5
+    for variable in variables:
+        plus = {**variables, variable: variables[variable] + h}
+        minus = {**variables, variable: variables[variable] - h}
+        expected = (tq.simulate(objective, variables=plus) - tq.simulate(objective, variables=minus)) / (2 * h)
+        gradient = tq.simulate(tq.grad(objective, variable), variables=variables)
+        assert np.isclose(gradient, expected, atol=1.0e-4)
+
+    return
+
+
 def test_braket_different_qubits():
     """
     Function that tests a braket whose bra and ket act on different qubits.

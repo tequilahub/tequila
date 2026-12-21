@@ -327,11 +327,12 @@ def __grad_braKet(objective: BraKetImpl, variable: Variable = None) -> Objective
         for i, g in U._parameter_map.get(variable, []):
             if hasattr(g, "shifted_gates"):
                 g = deepcopy(g)
+                # a braket is complex valued: never use the real-wavefunction shift rule (set before shifting)
+                g.assume_real = False
                 if not g.is_controlled() and type(g).shifted_gates is DifferentiableGateImpl.shifted_gates:
                     shifted = g.shifted_gates(r=g.eigenvalues_magnitude / 2)
                 else:
                     shifted = g.shifted_gates()
-                g.assume_real = False
                 inner = __grad_inner(g.parameter, variable)
                 if isinstance(inner, float) and isclose(inner, 0, atol=1.0e-6):
                     continue
