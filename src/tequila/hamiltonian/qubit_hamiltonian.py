@@ -592,7 +592,7 @@ class QubitHamiltonian:
         Args:
             ignore_unused_qubits: If no non-trivial operator is defined on a qubits this qubit will be ignored in the matrix construction.
                 Take for example X(1).
-                If False the operator X(1) will get mapped to X(0)
+                If True the operator X(1) will get mapped to X(0)
                 and the function will return the matrix for X(0)
                 otherwise the function will return the matrix 1 \\otimes X(1)
 
@@ -604,6 +604,7 @@ class QubitHamiltonian:
             nq = len(qubits)
         else:
             nq = max(qubits) + 1
+            qubits = list(range(nq))
 
         I = np.eye(2, dtype=complex)
         Hm = np.zeros((2**nq, 2**nq), dtype=complex)

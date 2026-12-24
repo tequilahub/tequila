@@ -293,6 +293,21 @@ def test_matrix_form():
     assert allclose(Hm3, Hm3p)
 
 
+def test_matrix_form_unused_qubits():
+    X = paulis.X(0).to_matrix()
+    Z = paulis.Z(0).to_matrix()
+    I = eye(2)
+
+    # qubit 0 is unused but still part of the register
+    assert allclose(paulis.X(1).to_matrix(ignore_unused_qubits=False), kron(I, X))
+    assert allclose(paulis.X(1).to_matrix(ignore_unused_qubits=True), X)
+
+    H = paulis.X(0) * paulis.Z(2) + 0.5 * paulis.Z(2)
+    Hm = kron(kron(X, I), Z) + 0.5 * kron(kron(I, I), Z)
+    assert allclose(H.to_matrix(ignore_unused_qubits=False), Hm)
+    assert allclose(H.to_matrix(ignore_unused_qubits=True), kron(X, Z) + 0.5 * kron(I, Z))
+
+
 def test_simple_trace_out():
     H1 = QubitHamiltonian.from_string("1.0*Z(0)*Z(1)")
     H2 = QubitHamiltonian.from_string("1.0*Z(0)")
